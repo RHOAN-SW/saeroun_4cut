@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import styled from '@emotion/styled';
-import { prepareJaw, slimJaw } from '../utils/jaw';
+import { prepareJaw, retouchFaces } from '../utils/jaw';
 import { compose, loadImage, FRAME_OPTIONS } from '../utils/composer';
 
 const Screen = styled.div`
@@ -142,8 +142,7 @@ async function correctPhotos(photos, level, landmarks, signal) {
     ctx.drawImage(image, 0, 0);
     if (!landmarks.has(src)) landmarks.set(src, detector.detect(canvas).faceLandmarks);
     const faces = landmarks.get(src);
-    if (faces.length) {
-      slimJaw(ctx, faces, level);
+    if (retouchFaces(ctx, faces, level)) {
       images.push(canvas.toDataURL('image/jpeg', .96));
       matched++;
     } else {
@@ -199,11 +198,11 @@ export default function StepFrameSelect({ photos, selectedFrame, defaultLevel, o
   }, [result, request, selectedFrame]);
 
   const busy = result?.request !== request || rendered?.result !== result || rendered?.selectedFrame !== selectedFrame;
-  const status = busy ? (level ? '턱선 보정 중…' : '미리보기 준비 중…')
+  const status = busy ? (level ? '얼굴 보정 중…' : '미리보기 준비 중…')
     : rendered.error ? '미리보기를 만들지 못했어요. 사진을 다시 선택해 주세요.'
     : result.failed ? '보정을 불러오지 못해 원본을 사용해요.'
-    : level && !result.matched ? '얼굴을 찾지 못해 원본을 사용해요.'
-    : level ? `사진 ${result.matched}장에 턱선 보정 적용 · ${['', '하', '중', '상'][level]}` : '';
+    : level && !result.matched ? '보정할 수 있는 얼굴이 없어 원본을 사용해요.'
+    : level ? `사진 ${result.matched}장에 얼굴 보정 적용 · ${['', '하', '중', '상'][level]}` : '';
 
   return (
     <Screen>
@@ -222,11 +221,11 @@ export default function StepFrameSelect({ photos, selectedFrame, defaultLevel, o
       <Controls>
         <Tabs>
           <Tab $active={activeTab === 'frame'} onClick={() => setActiveTab('frame')}>프레임</Tab>
-          <Tab $active={activeTab === 'jaw'} onClick={() => setActiveTab('jaw')}>AI 턱선 보정</Tab>
+          <Tab $active={activeTab === 'jaw'} onClick={() => setActiveTab('jaw')}>AI 얼굴 보정</Tab>
         </Tabs>
         <OptionPanel>
           <div role="status" style={{ minHeight: 28, fontSize: 13 }}>
-            {status || (activeTab === 'frame' ? <AllPill>전체</AllPill> : '선택한 네 장에 함께 적용돼요.')}
+            {status || (activeTab === 'frame' ? <AllPill>전체</AllPill> : '눈·볼·턱선과 피부결을 함께 보정해요.')}
           </div>
           {activeTab === 'frame' ? (
             <CircleRow>
