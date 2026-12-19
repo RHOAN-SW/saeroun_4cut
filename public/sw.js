@@ -1,5 +1,5 @@
-const CACHE_NAME = 'jr-fourcut-v9';
-const APP_SHELL = ['/', '/manifest.webmanifest', '/logo.png', '/frames/frame_0001.png', '/icon-192.png', '/icon-512.png'];
+const CACHE_NAME = 'jr-fourcut-v10';
+const APP_SHELL = ['/', '/manifest.webmanifest', '/logo.png', '/frames/frame_0001.png', '/frames/frame_0001_circle.png', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));

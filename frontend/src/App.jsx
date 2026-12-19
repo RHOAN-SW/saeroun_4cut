@@ -33,7 +33,6 @@ export default function App() {
   const [settingsPin, setSettingsPin] = useState('');
   const [settingsSaveStatus, setSettingsSaveStatus] = useState('idle');
   const [selectedFrame, setSelectedFrame] = useState('frame0001');
-  const [selectedFilter, setSelectedFilter] = useState('original');
   
   // Camera Settings State
   const [settings, setSettings] = useState({
@@ -43,6 +42,12 @@ export default function App() {
     filter: false,
     showGuide: true
   });
+
+  const [jawLevel, setJawLevel] = useState(0);
+  useEffect(() => {
+    const saved = Number(localStorage.getItem('booth.jawLevel'));
+    if ([1, 2, 3].includes(saved)) setJawLevel(saved);
+  }, []);
 
   const [capturedPhotos, setCapturedPhotos] = useState(Array(settings.shots).fill(null));
   const [selectedPhotos, setSelectedPhotos] = useState([]);
@@ -161,7 +166,13 @@ export default function App() {
 
         {showSettings && (
           <div style={{ position: 'absolute', inset: 0, zIndex: 50 }}>
-            <CameraSettings 
+            <CameraSettings
+              jawLevel={jawLevel}
+              onJawChange={level => {
+                localStorage.setItem('booth.jawLevel', String(level));
+                setJawLevel(level);
+              }}
+              selectedFrame={selectedFrame}
               onClose={() => setShowSettings(false)}
               settings={settings}
               onEdit={() => setSettingsSaveStatus('idle')}
@@ -251,10 +262,12 @@ export default function App() {
               <StepFrameSelect
                 photos={selectedPhotos}
                 selectedFrame={selectedFrame}
-                selectedFilter={selectedFilter}
+                defaultLevel={jawLevel}
                 onSelect={setSelectedFrame}
-                onSelectFilter={setSelectedFilter}
-                onNext={() => setStep(5)}
+                onNext={photos => {
+                  setSelectedPhotos(photos);
+                  setStep(5);
+                }}
                 onBack={() => setStep(3)}
               />
             </motion.div>
@@ -270,7 +283,7 @@ export default function App() {
               <Step3Preview 
                 photos={selectedPhotos}
                 frameId={selectedFrame}
-                filterId={selectedFilter}
+                filterId="original"
                 onRetake={() => {
                   setCapturedPhotos(Array(settings.shots).fill(null));
                   setSelectedPhotos([]);

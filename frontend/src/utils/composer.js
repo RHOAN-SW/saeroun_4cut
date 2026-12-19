@@ -3,17 +3,10 @@
 export const FRAME_OPTIONS = [
   {
     id: 'frame0001',
-    name: '기본 프레임',
+    name: '프레임 0001',
     color: '#ffffff',
     preview: '/frames/frame_0001_circle.png',
     src: '/frames/frame_0001.png',
-  },
-  {
-    id: 'frame0002',
-    name: '프레임 2',
-    color: '#ffffff',
-    preview: '/frames/frame_0002_circle.png',
-    src: '/frames/frame_0002.png',
   }
 ];
 
@@ -49,9 +42,9 @@ export const LAYOUT = {
 // The frame artwork is scaled from 1080x1920 to the composition canvas.
 // Draw photos slightly past each transparent opening so sub-pixel scaling
 // cannot reveal the white canvas along the opening edges.
-const PHOTO_BLEED = 3;
+const PHOTO_BLEED = 5;
 
-function loadImage(src) {
+export function loadImage(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';

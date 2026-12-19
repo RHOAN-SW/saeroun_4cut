@@ -1,7 +1,7 @@
-const fs = require('fs');
-const { PNG } = require('pngjs');
+import fs from "node:fs";
+import { PNG } from "pngjs";
 
-const data = fs.readFileSync('./frontend/public/frames/custom_frame.png');
+const data = fs.readFileSync('./frontend/public/frames/frame_0001.png');
 const png = PNG.sync.read(data);
 
 const width = png.width;

@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import styled from '@emotion/styled';
-import { compose, FILTER_OPTIONS, FRAME_OPTIONS } from '../utils/composer';
+import { prepareJaw, slimJaw } from '../utils/jaw';
+import { compose, loadImage, FRAME_OPTIONS } from '../utils/composer';
 
 const Screen = styled.div`
   width: 100%;
@@ -121,18 +122,88 @@ const NextButton = styled.button`
   font-size: 16px;
   font-weight: 700;
   transition: transform 120ms ease;
+  &:disabled { opacity: .45; }
   &:active { transform: scale(.985); }
 `;
 
-export default function StepFrameSelect({ photos, selectedFrame, selectedFilter, onSelect, onSelectFilter, onNext, onBack }) {
+async function correctPhotos(photos, level, landmarks, signal) {
+  if (!level) return { images: photos };
+  const detector = await prepareJaw();
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const images = [];
+  let matched = 0;
+  for (const src of photos) {
+    signal.throwIfAborted();
+    const image = await loadImage(src);
+    signal.throwIfAborted();
+    canvas.width = image.width;
+    canvas.height = image.height;
+    ctx.drawImage(image, 0, 0);
+    if (!landmarks.has(src)) landmarks.set(src, detector.detect(canvas).faceLandmarks);
+    const faces = landmarks.get(src);
+    if (faces.length) {
+      slimJaw(ctx, faces, level);
+      images.push(canvas.toDataURL('image/jpeg', .96));
+      matched++;
+    } else {
+      images.push(src);
+    }
+  }
+  canvas.width = canvas.height = 0;
+  return { images, matched };
+}
+
+export default function StepFrameSelect({ photos, selectedFrame, defaultLevel, onSelect, onNext, onBack }) {
   const canvasRef = useRef(null);
   const [activeTab, setActiveTab] = useState('frame');
+  const [level, setLevel] = useState(defaultLevel);
+  const landmarks = useRef(new Map());
+  const [result, setResult] = useState(null);
+  const [rendered, setRendered] = useState(null);
+  const request = useMemo(() => ({ photos, level }), [photos, level]);
 
   useEffect(() => {
-    if (canvasRef.current) compose(canvasRef.current, photos, selectedFrame, selectedFilter).catch(console.error);
-  }, [photos, selectedFrame, selectedFilter]);
+    const controller = new AbortController();
+    const { signal } = controller;
+    const fallback = () => {
+      if (signal.aborted) return;
+      controller.abort();
+      setResult({ request, images: photos, failed: true });
+    };
+    const timer = setTimeout(fallback, 15000);
+    correctPhotos(photos, level, landmarks.current, signal).then(data => {
+      if (!signal.aborted) setResult({ request, ...data });
+    }).catch(fallback).finally(() => clearTimeout(timer));
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [request, photos, level]);
 
-  const options = activeTab === 'frame' ? FRAME_OPTIONS : FILTER_OPTIONS;
+  useEffect(() => {
+    if (result?.request !== request) return;
+    let active = true;
+    const buffer = document.createElement('canvas');
+    compose(buffer, result.images, selectedFrame).then(() => {
+      if (!active) return;
+      const canvas = canvasRef.current;
+      canvas.width = buffer.width;
+      canvas.height = buffer.height;
+      canvas.getContext('2d').drawImage(buffer, 0, 0);
+      setRendered({ result, selectedFrame });
+    }).catch(() => {
+      if (active) setRendered({ result, selectedFrame, error: true });
+    });
+    return () => { active = false; };
+  }, [result, request, selectedFrame]);
+
+  const busy = result?.request !== request || rendered?.result !== result || rendered?.selectedFrame !== selectedFrame;
+  const status = busy ? (level ? '턱선 보정 중…' : '미리보기 준비 중…')
+    : rendered.error ? '미리보기를 만들지 못했어요. 사진을 다시 선택해 주세요.'
+    : result.failed ? '보정을 불러오지 못해 원본을 사용해요.'
+    : level && !result.matched ? '얼굴을 찾지 못해 원본을 사용해요.'
+    : level ? `사진 ${result.matched}장에 턱선 보정 적용 · ${['', '하', '중', '상'][level]}` : '';
 
   return (
     <Screen>
@@ -151,32 +222,35 @@ export default function StepFrameSelect({ photos, selectedFrame, selectedFilter,
       <Controls>
         <Tabs>
           <Tab $active={activeTab === 'frame'} onClick={() => setActiveTab('frame')}>프레임</Tab>
-          <Tab $active={activeTab === 'filter'} onClick={() => setActiveTab('filter')}>필터</Tab>
+          <Tab $active={activeTab === 'jaw'} onClick={() => setActiveTab('jaw')}>AI 턱선 보정</Tab>
         </Tabs>
         <OptionPanel>
-          <AllPill>전체</AllPill>
-          <CircleRow>
-            {options.map(option => {
-              const selected = activeTab === 'frame' ? selectedFrame === option.id : selectedFilter === option.id;
-              return (
-                <CircleOption
-                  key={option.id}
-                  type="button"
-                  $selected={selected}
-                  $background={option.swatch || option.color || '#fff'}
-                  onClick={() => activeTab === 'frame' ? onSelect(option.id) : onSelectFilter(option.id)}
-                  aria-label={`${option.name} ${selected ? '선택됨' : '선택'}`}
-                  aria-pressed={selected}
-                >
-                  {option.preview && <img src={option.preview} alt="" />}
+          <div role="status" style={{ minHeight: 28, fontSize: 13 }}>
+            {status || (activeTab === 'frame' ? <AllPill>전체</AllPill> : '선택한 네 장에 함께 적용돼요.')}
+          </div>
+          {activeTab === 'frame' ? (
+            <CircleRow>
+              {FRAME_OPTIONS.map(option => (
+                <CircleOption key={option.id} type="button"
+                  $selected={selectedFrame === option.id} $background={option.color}
+                  onClick={() => onSelect(option.id)}
+                  aria-label={option.name} aria-pressed={selectedFrame === option.id}>
+                  <img src={option.preview} alt="" />
                 </CircleOption>
-              );
-            })}
-          </CircleRow>
+              ))}
+            </CircleRow>
+          ) : (
+            <div className="jaw-options" style={{ marginTop: 12, marginBottom: 5 }}>
+              {['끄기', '하', '중', '상'].map((label, value) => (
+                <button key={label} type="button" aria-pressed={level === value}
+                  onClick={() => setLevel(value)}>{label}</button>
+              ))}
+            </div>
+          )}
         </OptionPanel>
       </Controls>
 
-      <Footer><NextButton onClick={onNext}>이대로 완성하기</NextButton></Footer>
+      <Footer><NextButton disabled={busy || rendered?.error} onClick={() => onNext(result.images)}>이대로 완성하기</NextButton></Footer>
     </Screen>
   );
 }
