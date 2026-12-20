@@ -5,8 +5,8 @@ export const FRAME_OPTIONS = [
     id: 'frame0001',
     name: '프레임 0001',
     color: '#ffffff',
-    preview: '/frames/frame_0001_circle.png?v=newgen1220',
-    src: '/frames/frame_0001.png?v=newgen1220',
+    preview: '/frames/frame_0001_circle.png?v=jr-e8d697f7',
+    src: '/frames/frame_0001.png?v=jr-e8d697f7',
   }
 ];
 
@@ -30,10 +30,10 @@ export const LAYOUT = {
   canvasWidth: 1152,
   canvasHeight: 2048,
   areas: [
-    { x: 67, y: 82, width: 497, height: 736 },
-    { x: 589, y: 82, width: 497, height: 736 },
-    { x: 67, y: 842, width: 497, height: 736 },
-    { x: 589, y: 842, width: 497, height: 736 }
+    { x: 69, y: 83, width: 493, height: 734 },
+    { x: 589, y: 83, width: 493, height: 734 },
+    { x: 69, y: 842, width: 493, height: 734 },
+    { x: 589, y: 842, width: 493, height: 734 }
   ],
   borderRadius: 0,
   backgroundColor: '#ffffff'
