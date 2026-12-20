@@ -5,8 +5,8 @@ export const FRAME_OPTIONS = [
     id: 'frame0001',
     name: '프레임 0001',
     color: '#ffffff',
-    preview: '/frames/frame_0001_circle.png',
-    src: '/frames/frame_0001.png',
+    preview: '/frames/frame_0001_circle.png?v=newgen1220',
+    src: '/frames/frame_0001.png?v=newgen1220',
   }
 ];
 
@@ -30,10 +30,10 @@ export const LAYOUT = {
   canvasWidth: 1152,
   canvasHeight: 2048,
   areas: [
-    { x: 70, y: 84, width: 492, height: 732 },
-    { x: 590, y: 84, width: 492, height: 732 },
-    { x: 70, y: 842, width: 492, height: 734 },
-    { x: 590, y: 842, width: 492, height: 734 }
+    { x: 67, y: 82, width: 497, height: 736 },
+    { x: 589, y: 82, width: 497, height: 736 },
+    { x: 67, y: 842, width: 497, height: 736 },
+    { x: 589, y: 842, width: 497, height: 736 }
   ],
   borderRadius: 0,
   backgroundColor: '#ffffff'
@@ -47,11 +47,40 @@ const PHOTO_BLEED = 5;
 export function loadImage(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => resolve(img);
-    img.onerror = reject;
+    const finish = error => {
+      clearTimeout(timer);
+      img.onload = img.onerror = null;
+      if (error) reject(error);
+      else resolve(img);
+    };
+    const timer = setTimeout(() => {
+      finish(new Error('Image load timed out'));
+      img.removeAttribute('src');
+    }, 10000);
+    img.onload = () => finish();
+    img.onerror = () => finish(new Error('Image load failed'));
     img.src = src;
   });
+}
+
+// Only cache public artwork. Captured images stay scoped to the current session.
+const artwork = new Map();
+function loadArtwork(src) {
+  if (!artwork.has(src)) {
+    const pending = loadImage(src).catch(() => {
+      artwork.delete(src);
+      return null;
+    });
+    artwork.set(src, pending);
+  }
+  return artwork.get(src);
+}
+
+export function preloadFrames() {
+  for (const frame of FRAME_OPTIONS) {
+    loadArtwork(frame.src);
+    loadArtwork(frame.preview);
+  }
 }
 
 function drawImageCover(ctx, img, x, y, w, h, radius = 0) {
@@ -91,7 +120,7 @@ function drawImageCover(ctx, img, x, y, w, h, radius = 0) {
   ctx.restore();
 }
 
-export async function compose(canvas, photos, frameId = 'frame0001', filterId = 'original') {
+export async function compose(canvas, photos, frameId = 'frame0001', filterId = 'original', onPhotosReady) {
   const ctx = canvas.getContext('2d');
   canvas.width = LAYOUT.canvasWidth;
   canvas.height = LAYOUT.canvasHeight;
@@ -100,6 +129,7 @@ export async function compose(canvas, photos, frameId = 'frame0001', filterId = 
   ctx.fillStyle = frame.color || LAYOUT.backgroundColor;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+  const pendingFrame = loadArtwork(frame.src);
   const areas = LAYOUT.areas;
   const photoImages = await Promise.all(
     photos.slice(0, 4).map(src => src ? loadImage(src) : null)
@@ -125,12 +155,10 @@ export async function compose(canvas, photos, frameId = 'frame0001', filterId = 
     }
   }
 
-  try {
-    const frameImg = await loadImage(frame.src);
-    ctx.drawImage(frameImg, 0, 0, canvas.width, canvas.height);
-  } catch (e) {
-    console.warn('Frame image load failed:', e);
-  }
+  onPhotosReady?.(canvas);
+  const frameImg = await pendingFrame;
+  if (!frameImg) throw new Error('Frame unavailable');
+  ctx.drawImage(frameImg, 0, 0, canvas.width, canvas.height);
 
   return canvas;
 }

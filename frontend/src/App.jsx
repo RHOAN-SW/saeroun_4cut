@@ -12,6 +12,7 @@ import StepFrameSelect from './components/StepFrameSelect';
 import Step2Camera from './components/Step2Camera';
 import Step3Preview from './components/Step3Preview';
 import Step4QR from './components/Step4QR';
+import { preloadFrames } from './utils/composer';
 import { tossTheme } from './styles/tossTheme';
 
 const pageVariants = {
@@ -70,6 +71,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    preloadFrames();
     const preventDrag = (event) => event.preventDefault();
     document.addEventListener('dragstart', preventDrag);
 

@@ -84,6 +84,8 @@ export default function Step3Preview({ photos, frameId, filterId, onRetake, onNe
   const archivePromisesRef = useRef(new Map());
   const availablePhotos = useMemo(() => photos.filter(Boolean), [photos]);
   const [selectedIndexes, setSelectedIndexes] = useState(() => availablePhotos.slice(0, 4).map((_, index) => index));
+  const [retry, setRetry] = useState(0);
+  const [composeFailed, setComposeFailed] = useState(false);
   const [isComposing, setIsComposing] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -130,6 +132,7 @@ export default function Step3Preview({ photos, frameId, filterId, onRetake, onNe
   useEffect(() => {
     let active = true;
     const runCompose = async () => {
+      setComposeFailed(false);
       setIsComposing(true);
       if (canvasRef.current) await compose(canvasRef.current, selectedPhotos, frameId, filterId);
       if (active) {
@@ -139,9 +142,9 @@ export default function Step3Preview({ photos, frameId, filterId, onRetake, onNe
         });
       }
     };
-    runCompose().catch(() => active && setNotice('미리보기를 만들지 못했어요. 다시 촬영해주세요.'));
+    runCompose().catch(() => { if (active) setComposeFailed(true); });
     return () => { active = false; };
-  }, [archiveComposite, archiveKey, selectedPhotos, frameId, filterId]);
+  }, [archiveComposite, archiveKey, selectedPhotos, frameId, filterId, retry]);
 
   const togglePhoto = (index) => {
     setNotice('');
@@ -223,7 +226,9 @@ export default function Step3Preview({ photos, frameId, filterId, onRetake, onNe
 
       <div className="result-content">
         <section className="result-preview" aria-label="완성된 네컷 미리보기">
-          {isComposing && <div className="compose-status">합성 중...</div>}
+          {composeFailed ? (
+            <button className="text-button" onClick={() => setRetry(n => n + 1)}>합성 실패 · 다시 불러오기</button>
+          ) : isComposing && <div className="compose-status">합성 중...</div>}
           <canvas ref={canvasRef} className={isComposing ? 'is-hidden' : ''} />
         </section>
 

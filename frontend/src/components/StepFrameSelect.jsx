@@ -159,6 +159,7 @@ export default function StepFrameSelect({ photos, selectedFrame, defaultLevel, o
   const [level, setLevel] = useState(defaultLevel);
   const landmarks = useRef(new Map());
   const [result, setResult] = useState(null);
+  const [retry, setRetry] = useState(0);
   const [rendered, setRendered] = useState(null);
   const request = useMemo(() => ({ photos, level }), [photos, level]);
 
@@ -184,22 +185,31 @@ export default function StepFrameSelect({ photos, selectedFrame, defaultLevel, o
     if (result?.request !== request) return;
     let active = true;
     const buffer = document.createElement('canvas');
-    compose(buffer, result.images, selectedFrame).then(() => {
+    let photosReady = false;
+    const paint = () => {
       if (!active) return;
       const canvas = canvasRef.current;
       canvas.width = buffer.width;
       canvas.height = buffer.height;
       canvas.getContext('2d').drawImage(buffer, 0, 0);
+    };
+    compose(buffer, result.images, selectedFrame, 'original', () => {
+      paint();
+      photosReady = true;
+    }).then(() => {
+      if (!active) return;
+      paint();
       setRendered({ result, selectedFrame });
     }).catch(() => {
-      if (active) setRendered({ result, selectedFrame, error: true });
-    });
+      if (active) setRendered({ result, selectedFrame, error: photosReady ? 'frame' : 'photos' });
+    }).finally(() => { buffer.width = buffer.height = 0; });
     return () => { active = false; };
-  }, [result, request, selectedFrame]);
+  }, [result, request, selectedFrame, retry]);
 
   const busy = result?.request !== request || rendered?.result !== result || rendered?.selectedFrame !== selectedFrame;
   const status = busy ? (level ? '얼굴 보정 중…' : '미리보기 준비 중…')
-    : rendered.error ? '미리보기를 만들지 못했어요. 사진을 다시 선택해 주세요.'
+    : rendered.error === 'frame' ? '프레임을 불러오지 못했어요. 사진은 그대로 있어요.'
+    : rendered.error ? '사진을 불러오지 못했어요. 다시 시도해 주세요.'
     : result.failed ? '보정을 불러오지 못해 원본을 사용해요.'
     : level && !result.matched ? '보정할 수 있는 얼굴이 없어 원본을 사용해요.'
     : level ? `사진 ${result.matched}장에 얼굴 보정 적용 · ${['', '하', '중', '상'][level]}` : '';
@@ -249,7 +259,15 @@ export default function StepFrameSelect({ photos, selectedFrame, defaultLevel, o
         </OptionPanel>
       </Controls>
 
-      <Footer><NextButton disabled={busy || rendered?.error} onClick={() => onNext(result.images)}>이대로 완성하기</NextButton></Footer>
+      <Footer>
+        {!busy && rendered.error ? (
+          <NextButton onClick={() => { setRendered(null); setRetry(n => n + 1); }}>
+            다시 불러오기
+          </NextButton>
+        ) : (
+          <NextButton disabled={busy} onClick={() => onNext(result.images)}>이대로 완성하기</NextButton>
+        )}
+      </Footer>
     </Screen>
   );
 }
