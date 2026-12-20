@@ -153,10 +153,10 @@ async function correctPhotos(photos, level, landmarks, signal) {
   return { images, matched };
 }
 
-export default function StepFrameSelect({ photos, selectedFrame, defaultLevel, onSelect, onNext, onBack }) {
+export default function StepFrameSelect({ photos, selectedFrame, onSelect, onNext, onBack }) {
   const canvasRef = useRef(null);
   const [activeTab, setActiveTab] = useState('frame');
-  const [level, setLevel] = useState(defaultLevel);
+  const [level, setLevel] = useState(0);
   const landmarks = useRef(new Map());
   const [result, setResult] = useState(null);
   const [retry, setRetry] = useState(0);

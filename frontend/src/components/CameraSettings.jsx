@@ -9,8 +9,7 @@ const settingsMatch = (first, second) => (
   && first.showGuide === second.showGuide
 );
 
-export default function CameraSettings({ jawLevel, onJawChange, selectedFrame, onClose, settings, onEdit, onSave, saveStatus }) {
-  const frame = FRAME_OPTIONS.find(option => option.id === selectedFrame) ?? FRAME_OPTIONS[0];
+export default function CameraSettings({ onClose, settings, onEdit, onSave, saveStatus }) {
   const timers = [4, 6, 8, 12];
   const shots = [4, 6, 8];
   const [draftSettings, setDraftSettings] = useState(settings);
@@ -51,27 +50,10 @@ export default function CameraSettings({ jawLevel, onJawChange, selectedFrame, o
           <h2 className="setting-title" id="frames-title">사용 중인 프레임 · {FRAME_OPTIONS.length}개</h2>
           <div className="settings-frames">
             {FRAME_OPTIONS.map(option => (
-              <figure key={option.id} aria-current={option.id === frame.id}>
-                <img src={option.src} alt="" />
-                <figcaption>
-                  {option.name}
-                  {option.id === frame.id && <span>✓ 현재 선택</span>}
-                </figcaption>
-              </figure>
+              <img key={option.id} src={option.src} alt={option.name} />
             ))}
           </div>
         </section>
-
-        <div className="setting-group">
-          <div className="setting-title" id="jaw-title">AI 얼굴 보정 기본값</div>
-          <div className="jaw-options" role="group" aria-labelledby="jaw-title">
-            {['끄기', '하', '중', '상'].map((label, level) => (
-              <button type="button" key={label} aria-pressed={jawLevel === level}
-                onClick={() => onJawChange(level)}>{label}</button>
-            ))}
-          </div>
-          <p className="setting-help">이 기기에 바로 저장돼요. 눈·볼·턱선과 피부결을 함께 보정해요. 프레임 선택 화면에서 강도를 바꿀 수 있어요.</p>
-        </div>
 
         {/* Timer */}
         <div className="setting-group">

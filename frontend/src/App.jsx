@@ -44,12 +44,6 @@ export default function App() {
     showGuide: true
   });
 
-  const [jawLevel, setJawLevel] = useState(0);
-  useEffect(() => {
-    const saved = Number(localStorage.getItem('booth.jawLevel'));
-    if ([1, 2, 3].includes(saved)) setJawLevel(saved);
-  }, []);
-
   const [capturedPhotos, setCapturedPhotos] = useState(Array(settings.shots).fill(null));
   const [selectedPhotos, setSelectedPhotos] = useState([]);
   const [qrData, setQrData] = useState(null);
@@ -169,12 +163,6 @@ export default function App() {
         {showSettings && (
           <div style={{ position: 'absolute', inset: 0, zIndex: 50 }}>
             <CameraSettings
-              jawLevel={jawLevel}
-              onJawChange={level => {
-                localStorage.setItem('booth.jawLevel', String(level));
-                setJawLevel(level);
-              }}
-              selectedFrame={selectedFrame}
               onClose={() => setShowSettings(false)}
               settings={settings}
               onEdit={() => setSettingsSaveStatus('idle')}
@@ -264,7 +252,6 @@ export default function App() {
               <StepFrameSelect
                 photos={selectedPhotos}
                 selectedFrame={selectedFrame}
-                defaultLevel={jawLevel}
                 onSelect={setSelectedFrame}
                 onNext={photos => {
                   setSelectedPhotos(photos);
