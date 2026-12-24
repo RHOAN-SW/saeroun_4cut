@@ -5,8 +5,8 @@ export const FRAME_OPTIONS = [
     id: 'frame0001',
     name: '프레임 0001',
     color: '#ffffff',
-    preview: '/frames/frame_0001_circle.png?v=jr-e8d697f7',
-    src: '/frames/frame_0001.png?v=jr-e8d697f7',
+    preview: '/frames/frame_0001_circle.png?v=newgen-grad-20261224',
+    src: '/frames/frame_0001.png?v=newgen-grad-20261224',
   }
 ];
 
